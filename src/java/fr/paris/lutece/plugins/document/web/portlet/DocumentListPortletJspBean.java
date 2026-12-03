@@ -151,9 +151,8 @@ public class DocumentListPortletJspBean extends PortletJspBean
         String strPortletId = request.getParameter( PARAMETER_PORTLET_ID );
         int nPortletId = IntegerUtils.convert( strPortletId );
         AdminUser user = getUser(  );
-        DocumentListPortlet portlet = (DocumentListPortlet) PortletHome.findByPrimaryKey( nPortletId );
-
-        if ( portlet == null )
+        // an unknown id, or the id of a portlet of another type, gives the not found page (a cast of another type failed)
+        if ( !( PortletHome.findByPrimaryKey( nPortletId ) instanceof DocumentListPortlet portlet ) )
         {
             return AppTemplateService.getTemplate( TEMPLATE_NOT_FOUND, getLocale(  ) ).getHtml(  );
         }

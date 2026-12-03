@@ -153,9 +153,8 @@ public class DocumentPortletJspBean extends PortletJspBean
     {
         String strPortletId = request.getParameter( PARAMETER_PORTLET_ID );
         int nPortletId = IntegerUtils.convert( strPortletId );
-        DocumentPortlet portlet = (DocumentPortlet) PortletHome.findByPrimaryKey( nPortletId );
-
-        if ( portlet == null )
+        // an unknown id, or the id of a portlet of another type, gives the not found page (a cast of another type failed)
+        if ( !( PortletHome.findByPrimaryKey( nPortletId ) instanceof DocumentPortlet portlet ) )
         {
             return AppTemplateService.getTemplate( TEMPLATE_NOT_FOUND, getLocale(  ) ).getHtml(  );
         }
