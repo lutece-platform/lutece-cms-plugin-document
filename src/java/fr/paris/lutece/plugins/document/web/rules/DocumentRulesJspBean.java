@@ -311,6 +311,12 @@ public class DocumentRulesJspBean extends PluginAdminPageJspBean
         {
             String strRuleTypeId = request.getParameter( PARAMETER_RULE_TYPE_ID );
             Rule rule = RuleHome.newInstance( strRuleTypeId );
+
+            if ( rule == null )
+            {
+                return AdminMessageService.getMessageUrl( request, Messages.MANDATORY_FIELDS, AdminMessage.TYPE_STOP );
+            }
+
             rule.readAttributes( request );
 
             String strValidation = rule.validateRule(  );
@@ -346,6 +352,12 @@ public class DocumentRulesJspBean extends PluginAdminPageJspBean
         String strRuleAttributeNameSelected = request.getParameter( PARAMETER_RULE_ATTRIBUTE_SELECTED );
         String strRuleTypeId = request.getParameter( PARAMETER_RULE_TYPE_ID );
         Rule rule = RuleHome.newInstance( strRuleTypeId );
+
+        if ( rule == null )
+        {
+            return AdminMessageService.getMessageUrl( request, Messages.MANDATORY_FIELDS, AdminMessage.TYPE_STOP );
+        }
+
         rule.readAttributes( request );
         setRuleSession( rule );
         setRuleAttributeSelectedSession( strRuleAttributeNameSelected );
