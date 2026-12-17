@@ -74,3 +74,12 @@ INSERT INTO core_datastore (entity_key, entity_value) VALUES ('document.advanced
 -- comment The admin dashboard (Document - Advanced configuration) is displayed only once it has a column and an order
 -- precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM core_admin_dashboard WHERE dashboard_name = 'documentAdminDashboardComponent'
 INSERT INTO core_admin_dashboard(dashboard_name, dashboard_column, dashboard_order) VALUES('documentAdminDashboardComponent', 1, 8);
+
+-- changeset document:update_db_core_document-6.0.1-7.0.0.sql-rev8.sql
+-- preconditions onFail:MARK_RAN onError:WARN
+-- comment The icons of the admin features are Tabler classes since 6.0.0 (init_core_document.sql), and the images of images/admin/skin/plugins/document/ are no longer shipped: a site upgraded from v7 kept the former paths, each one a 404 in the admin menu. Only the former default value is replaced, an icon a site chose itself is kept
+-- precondition-sql-check expectedResult:1 SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END FROM core_admin_right WHERE plugin_name = 'document' AND icon_url LIKE 'images/admin/skin/plugins/document/%'
+UPDATE core_admin_right SET icon_url = 'ti ti-file-info' WHERE id_right = 'DOCUMENT_TYPES_MANAGEMENT' AND icon_url = 'images/admin/skin/plugins/document/manage_document_types.png';
+UPDATE core_admin_right SET icon_url = 'ti ti-file-description' WHERE id_right = 'DOCUMENT_MANAGEMENT' AND icon_url = 'images/admin/skin/plugins/document/manage_documents.png';
+UPDATE core_admin_right SET icon_url = 'ti ti-reorder' WHERE id_right = 'DOCUMENT_RULES_MANAGEMENT' AND icon_url = 'images/admin/skin/plugins/document/manage_rules.png';
+UPDATE core_admin_right SET icon_url = 'ti ti-bookmarks' WHERE id_right = 'DOCUMENT_CATEGORY_MANAGEMENT' AND icon_url = 'images/admin/skin/plugins/document/manage_category.png';
