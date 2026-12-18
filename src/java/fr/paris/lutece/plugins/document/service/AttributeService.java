@@ -37,58 +37,36 @@ import fr.paris.lutece.plugins.document.business.attributes.AttributeTypeHome;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.util.ReferenceItem;
 import fr.paris.lutece.util.ReferenceList;
-import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.context.Initialized;
 import jakarta.enterprise.event.Observes;
-import jakarta.enterprise.inject.spi.CDI;
 import jakarta.inject.Named;
 import jakarta.servlet.ServletContext;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
 
 /**
- * Attribute Service
+ * Attribute Service.
+ * <p>
+ * The attribute managers are read from the database on the first call to {@link #getManager(String)}, not when the bean is created: the bean is
+ * created at startup, and a database that is not reachable yet must not fail the deployment.
+ * </p>
  */
 @ApplicationScoped
 @Named( "document.AttributeService" )
 public class AttributeService
 {
+    private final Object _lock = new Object( );
 
-    private static Map<String, AttributeManager> _mapManagers = new HashMap<String, AttributeManager>(  );
+    /** The managers by attribute type code, null until they are loaded */
+    private volatile Map<String, AttributeManager> _mapManagers;
 
     /** Creates a new instance of AttributeService */
     public AttributeService(  )
     {
-    }
-    
-
-    /**
-     * Initializes the service
-     */
-    @PostConstruct
-    private void init(  )
-    {
-        ReferenceList listManagers = AttributeTypeHome.getAttributeManagersList(  );
-
-        for ( ReferenceItem item : listManagers )
-        {
-            String strManagerKey = item.getCode(  );
-            String strManagerClass = item.getName(  );
-
-            try
-            {
-                AttributeManager manager = (AttributeManager) Class.forName( strManagerClass ).getDeclaredConstructor(  ).newInstance(  );
-                manager.setAttributeTypeCode( item.getCode(  ) );
-                _mapManagers.put( strManagerKey, manager );
-            }
-            catch ( ReflectiveOperationException e )
-            {
-                AppLogService.error( e.getMessage(  ), e );
-            }
-        }
     }
 
     /**
@@ -98,9 +76,71 @@ public class AttributeService
      */
     public AttributeManager getManager( String strAttributeType )
     {
-        return _mapManagers.get( strAttributeType );
+        return getManagers( ).get( strAttributeType );
     }
-    
+
+    /**
+     * Returns the managers, loading them on the first call. A failed load is not cached: the next call tries again.
+     * @return The managers by attribute type code
+     */
+    private Map<String, AttributeManager> getManagers( )
+    {
+        Map<String, AttributeManager> mapManagers = _mapManagers;
+
+        if ( mapManagers == null )
+        {
+            synchronized ( _lock )
+            {
+                mapManagers = _mapManagers;
+
+                if ( mapManagers == null )
+                {
+                    mapManagers = loadManagers( );
+                    _mapManagers = mapManagers;
+                }
+            }
+        }
+
+        return mapManagers;
+    }
+
+    /**
+     * Instantiates the managers declared in the database
+     * @return The managers by attribute type code
+     */
+    private Map<String, AttributeManager> loadManagers( )
+    {
+        Map<String, AttributeManager> mapManagers = new HashMap<>( );
+
+        for ( ReferenceItem item : findAttributeManagersList( ) )
+        {
+            String strManagerKey = item.getCode(  );
+            String strManagerClass = item.getName(  );
+
+            try
+            {
+                AttributeManager manager = (AttributeManager) Class.forName( strManagerClass ).getDeclaredConstructor(  ).newInstance(  );
+                manager.setAttributeTypeCode( item.getCode(  ) );
+                mapManagers.put( strManagerKey, manager );
+            }
+            catch ( ReflectiveOperationException e )
+            {
+                AppLogService.error( e.getMessage(  ), e );
+            }
+        }
+
+        return Collections.unmodifiableMap( mapManagers );
+    }
+
+    /**
+     * Reads the list of the attribute managers (code, class name) from the database
+     * @return The list of the attribute managers
+     */
+    protected ReferenceList findAttributeManagersList( )
+    {
+        return AttributeTypeHome.getAttributeManagersList(  );
+    }
+
 	/**
      * This method observes the initialization of the {@link ApplicationScoped} context.
      * It ensures that this CDI beans are instantiated at the application startup.
@@ -113,6 +153,7 @@ public class AttributeService
      */
     public void initializedService( @Observes @Initialized( ApplicationScoped.class ) ServletContext context ) 
     {
-        // This method is intentionally left empty to trigger CDI bean instantiation
+        // This method is intentionally left empty to trigger CDI bean instantiation.
+        // It reads nothing from the database: the managers are loaded on first use.
     }
 }
