@@ -34,12 +34,16 @@
 package fr.paris.lutece.plugins.document.business.rules;
 
 import fr.paris.lutece.plugins.document.business.attributes.DocumentAttribute;
+import fr.paris.lutece.portal.service.util.AppException;
 import fr.paris.lutece.util.sql.DAOUtil;
+import fr.paris.lutece.util.sql.TransactionManager;
 import jakarta.enterprise.context.ApplicationScoped;
 
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * This class provides Data Access methods for Rule objects
@@ -49,13 +53,15 @@ public final class RuleDAO implements IRuleDAO
 {
     // Constants
     private static final String SQL_QUERY_SELECT = "SELECT id_rule, rule_type FROM document_rule WHERE id_rule = ?  ";
-    private static final String SQL_QUERY_SELECT_BY_RULE_TYPE_KEY = "SELECT id_rule FROM document_rule WHERE rule_type = ?";
     private static final String SQL_QUERY_SELECT_ATTRIBUTES = "SELECT attr_name , attr_value FROM document_rule_attr WHERE id_rule = ?";
     private static final String SQL_QUERY_INSERT = "INSERT INTO document_rule ( rule_type ) VALUES ( ? ) ";
     private static final String SQL_QUERY_INSERT_ATTRIBUTE = " INSERT INTO document_rule_attr ( id_rule, attr_name , attr_value ) VALUES ( ?, ?, ? ) ";
     private static final String SQL_QUERY_DELETE = "DELETE FROM document_rule WHERE id_rule = ?  ";
     private static final String SQL_QUERY_DELETE_ATTRIBUTES = "DELETE FROM document_rule_attr WHERE id_rule = ?  ";
-    private static final String SQL_QUERY_SELECTALL = "SELECT id_rule, rule_type FROM document_rule ";
+    private static final String SQL_QUERY_SELECTALL = "SELECT r.id_rule, r.rule_type, a.attr_name, a.attr_value FROM document_rule r "
+            + " LEFT JOIN document_rule_attr a ON a.id_rule = r.id_rule ";
+    private static final String SQL_FILTER_RULE_TYPE = " WHERE r.rule_type = ? ";
+    private static final String SQL_ORDER_BY_RULE = " ORDER BY r.id_rule ";
 
     /**
      * Insert a new record in the table.
@@ -65,6 +71,30 @@ public final class RuleDAO implements IRuleDAO
      */
     @Override
     public synchronized void insert( Rule rule )
+    {
+        // the rule and its attributes are written in one transaction : a document event never reads a rule without its attributes
+        TransactionManager.beginTransaction( null );
+
+        try
+        {
+            insertRule( rule );
+            insertAttributes( rule );
+            TransactionManager.commitTransaction( null );
+        }
+        catch( Exception e )
+        {
+            TransactionManager.rollBack( null, e );
+            throw new AppException( e.getMessage( ), e );
+        }
+    }
+
+    /**
+     * Insert the rule record, without its attributes
+     *
+     * @param rule
+     *            The rule object
+     */
+    private void insertRule( Rule rule )
     {
         try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_INSERT, Statement.RETURN_GENERATED_KEYS ) )
         {
@@ -78,9 +108,6 @@ public final class RuleDAO implements IRuleDAO
             	rule.setId( daoUtil.getGeneratedKeyInt( 1 ) );
             }
         }
-        
-        // Rule attributes
-        insertAttributes( rule );
     }
 
     /**
@@ -129,9 +156,13 @@ public final class RuleDAO implements IRuleDAO
             {
                 String strRuleTypeId = daoUtil.getString( 2 );
                 rule = ruleTypesSet.newInstance( strRuleTypeId );
-                rule.setId( nRuleId );
-                rule.setRuleTypeId( strRuleTypeId );
-                loadAttributes( rule );
+
+                if ( rule != null )
+                {
+                    rule.setId( nRuleId );
+                    rule.setRuleTypeId( strRuleTypeId );
+                    loadAttributes( rule );
+                }
             }
         }
         return rule;
@@ -166,13 +197,25 @@ public final class RuleDAO implements IRuleDAO
     @Override
     public void delete( int nRuleId )
     {
-        deleteAttributes( nRuleId );
+        TransactionManager.beginTransaction( null );
 
-        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_DELETE ) )
+        try
         {
-            daoUtil.setInt( 1, nRuleId );
+            deleteAttributes( nRuleId );
 
-            daoUtil.executeUpdate( );
+            try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_DELETE ) )
+            {
+                daoUtil.setInt( 1, nRuleId );
+
+                daoUtil.executeUpdate( );
+            }
+
+            TransactionManager.commitTransaction( null );
+        }
+        catch( Exception e )
+        {
+            TransactionManager.rollBack( null, e );
+            throw new AppException( e.getMessage( ), e );
         }
     }
 
@@ -189,7 +232,6 @@ public final class RuleDAO implements IRuleDAO
             daoUtil.setInt( 1, nRuleId );
 
             daoUtil.executeUpdate( );
-            daoUtil.executeUpdate( );
         }
     }
 
@@ -202,9 +244,20 @@ public final class RuleDAO implements IRuleDAO
     @Override
     public void store( Rule rule )
     {
-        // Just update attributes
-        deleteAttributes( rule.getId( ) );
-        insertAttributes( rule );
+        // Just update attributes, in one transaction
+        TransactionManager.beginTransaction( null );
+
+        try
+        {
+            deleteAttributes( rule.getId( ) );
+            insertAttributes( rule );
+            TransactionManager.commitTransaction( null );
+        }
+        catch( Exception e )
+        {
+            TransactionManager.rollBack( null, e );
+            throw new AppException( e.getMessage( ), e );
+        }
     }
 
     /**
@@ -217,18 +270,66 @@ public final class RuleDAO implements IRuleDAO
     @Override
     public List<Rule> selectRuleList( IRuleTypesSet ruleTypesSet )
     {
-        List<Rule> listRules = new ArrayList<>( );
-        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_SELECTALL ) )
+        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_SELECTALL + SQL_ORDER_BY_RULE ) )
         {
             daoUtil.executeQuery( );
 
-            while ( daoUtil.next( ) )
+            return readRules( daoUtil, ruleTypesSet );
+        }
+    }
+
+    /**
+     * Reads the rules with their attributes from one query (rule, rule type, attribute name, attribute value), so that the
+     * list is a consistent snapshot even while another request creates or removes a rule
+     *
+     * @param daoUtil
+     *            The executed query
+     * @param ruleTypesSet
+     *            The rule types set
+     * @return The rules, without the rules of an unknown type
+     */
+    private List<Rule> readRules( DAOUtil daoUtil, IRuleTypesSet ruleTypesSet )
+    {
+        Map<Integer, Rule> mapRules = new LinkedHashMap<>( );
+
+        while ( daoUtil.next( ) )
+        {
+            int nRuleId = daoUtil.getInt( 1 );
+            Rule rule = mapRules.get( nRuleId );
+
+            if ( rule == null && !mapRules.containsKey( nRuleId ) )
             {
-                int nRuleId = daoUtil.getInt( 1 );
-                Rule rule = load( nRuleId, ruleTypesSet );
+                String strRuleTypeId = daoUtil.getString( 2 );
+                rule = ruleTypesSet.newInstance( strRuleTypeId );
+
+                if ( rule != null )
+                {
+                    rule.setId( nRuleId );
+                    rule.setRuleTypeId( strRuleTypeId );
+                }
+
+                // an unknown rule type is kept as null in the map and left out of the list
+                mapRules.put( nRuleId, rule );
+            }
+
+            String strAttributeName = daoUtil.getString( 3 );
+
+            if ( rule != null && strAttributeName != null )
+            {
+                rule.setAttribute( strAttributeName, daoUtil.getString( 4 ) );
+            }
+        }
+
+        List<Rule> listRules = new ArrayList<>( );
+
+        for ( Rule rule : mapRules.values( ) )
+        {
+            if ( rule != null )
+            {
                 listRules.add( rule );
             }
         }
+
         return listRules;
     }
 
@@ -244,22 +345,12 @@ public final class RuleDAO implements IRuleDAO
     @Override
     public List<Rule> selectRuleListByRuleTypeKey( String strRuleTypeKey, IRuleTypesSet ruleTypesSet )
     {
-        List<Rule> listRules = new ArrayList<>( );
-        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_SELECT_BY_RULE_TYPE_KEY ) )
+        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_SELECTALL + SQL_FILTER_RULE_TYPE + SQL_ORDER_BY_RULE ) )
         {
             daoUtil.setString( 1, strRuleTypeKey );
             daoUtil.executeQuery( );
 
-            while ( daoUtil.next( ) )
-            {
-                Rule rule = ruleTypesSet.newInstance( strRuleTypeKey );
-                rule.setId( daoUtil.getInt( 1 ) );
-                rule.setRuleTypeId( strRuleTypeKey );
-                loadAttributes( rule );
-                listRules.add( rule );
-            }
+            return readRules( daoUtil, ruleTypesSet );
         }
-
-        return listRules;
     }
 }

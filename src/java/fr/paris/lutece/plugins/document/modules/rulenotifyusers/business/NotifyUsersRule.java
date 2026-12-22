@@ -34,6 +34,7 @@
 package fr.paris.lutece.plugins.document.modules.rulenotifyusers.business;
 
 import fr.paris.lutece.plugins.document.business.rules.AbstractRule;
+import fr.paris.lutece.plugins.document.business.spaces.DocumentSpaceHome;
 import fr.paris.lutece.plugins.document.business.workflow.DocumentState;
 import fr.paris.lutece.plugins.document.business.workflow.DocumentStateHome;
 import fr.paris.lutece.plugins.document.service.DocumentEvent;
@@ -110,6 +111,9 @@ public class NotifyUsersRule extends AbstractRule implements Serializable
     private static final String PROPERTY_RULE_ERROR_MAILING_LIST_ID = "module.document.rulenotifyusers.message.create_rule_notify_users.errorMailingListId";
     private static final String PROPERTY_CHOOSE_MAILING_LIST = "module.document.rulenotifyusers.create_rule_notify_users.chooseMailingList";
     private static final String PROPERTY_RULE_ERROR_NOT_SELECT_SPACE_SOURCE = "module.document.rulenotifyusers.message.create_rule_notify_users.errorNotSelectSpaceSource";
+    private static final String PROPERTY_RULE_ERROR_NOT_SELECT_STATE = "module.document.rulenotifyusers.message.create_rule_notify_users.errorNotSelectState";
+    private static final String PROPERTY_RULE_ERROR_UNKNOWN_SPACE_SOURCE = "module.document.rulenotifyusers.message.create_rule_notify_users.errorUnknownSpaceSource";
+    private static final String PROPERTY_RULE_ERROR_UNKNOWN_STATE = "module.document.rulenotifyusers.message.create_rule_notify_users.errorUnknownState";
 
     // defined in document-rulenotifyusers.properties
     private static final String PROPERTY_MESSAGE_TEMPLATES_ENTRIES = "document-rulenotifyusers.messages";
@@ -159,11 +163,17 @@ public class NotifyUsersRule extends AbstractRule implements Serializable
     @Override
     public void apply( DocumentEvent event ) throws DocumentException
     {
+        // a rule with a missing or invalid attribute is skipped (and logged once) : it must not break the document event
+        if ( !hasValidIdAttributes( PARAMETER_SPACE_SOURCE_ID, PARAMETER_STATE_ID, PARAMETER_MAILINGLIST_ID ) )
+        {
+            return;
+        }
+
         try
         {
-            int nSourceSpace = Integer.parseInt( getAttribute( PARAMETER_SPACE_SOURCE_ID ) );
-            int nState = Integer.parseInt( getAttribute( PARAMETER_STATE_ID ) );
-            int nMailingListId = Integer.parseInt( getAttribute( PARAMETER_MAILINGLIST_ID ) );
+            int nSourceSpace = getIdAttribute( PARAMETER_SPACE_SOURCE_ID );
+            int nState = getIdAttribute( PARAMETER_STATE_ID );
+            int nMailingListId = getIdAttribute( PARAMETER_MAILINGLIST_ID );
 
             UrlItem url = AppPathService.buildRedirectUrlItem( "", SUFFIX_URL_PREVIEW );
 
@@ -275,9 +285,10 @@ public class NotifyUsersRule extends AbstractRule implements Serializable
     public String validateRule(  )
     {
         String strMailingListId = getAttribute( PARAMETER_MAILINGLIST_ID );
-        String strSourceSpaceId = getAttribute( PARAMETER_SPACE_SOURCE_ID );
+        int nSourceSpace = getIdAttribute( PARAMETER_SPACE_SOURCE_ID );
+        int nState = getIdAttribute( PARAMETER_STATE_ID );
 
-        if ( strSourceSpaceId == null )
+        if ( nSourceSpace == ID_INVALID )
         {
             return PROPERTY_RULE_ERROR_NOT_SELECT_SPACE_SOURCE;
         }
@@ -285,6 +296,21 @@ public class NotifyUsersRule extends AbstractRule implements Serializable
         if ( ( strMailingListId == null ) || !strMailingListId.matches( REGEX_ID ) )
         {
             return PROPERTY_RULE_ERROR_MAILING_LIST_ID;
+        }
+
+        if ( nState == ID_INVALID )
+        {
+            return PROPERTY_RULE_ERROR_NOT_SELECT_STATE;
+        }
+
+        if ( DocumentSpaceHome.findByPrimaryKey( nSourceSpace ) == null )
+        {
+            return PROPERTY_RULE_ERROR_UNKNOWN_SPACE_SOURCE;
+        }
+
+        if ( DocumentStateHome.findByPrimaryKey( nState ) == null )
+        {
+            return PROPERTY_RULE_ERROR_UNKNOWN_STATE;
         }
 
         return null;

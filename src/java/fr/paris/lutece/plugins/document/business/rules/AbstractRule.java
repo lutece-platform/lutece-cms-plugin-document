@@ -34,10 +34,15 @@
 package fr.paris.lutece.plugins.document.business.rules;
 
 import fr.paris.lutece.portal.business.user.AdminUser;
+import fr.paris.lutece.portal.service.util.AppLogService;
 
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+import org.apache.commons.lang3.StringUtils;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -47,6 +52,12 @@ import jakarta.servlet.http.HttpServletRequest;
 public abstract class AbstractRule implements Rule
 {
     private static final String PARAMETER_RULE_TYPE_ID = "id_rule_type";
+
+    /** Value returned by {@link #getIdAttribute(String)} for a missing or invalid identifier */
+    public static final int ID_INVALID = -1;
+
+    // The invalid rule attributes already logged : a broken rule is logged once, not on every document event
+    private static final Set<String> _setInvalidAttributesLogged = ConcurrentHashMap.newKeySet( );
 
     // Variables declarations
     private int _nIdRule;
@@ -203,5 +214,60 @@ public abstract class AbstractRule implements Rule
     public void setUser( AdminUser user )
     {
         _user = user;
+    }
+
+    /**
+     * Reads an attribute holding an identifier
+     *
+     * @param strAttributeName
+     *            The attribute name
+     * @return The identifier, or {@link #ID_INVALID} if the attribute is missing, empty or not a positive integer
+     */
+    protected int getIdAttribute( String strAttributeName )
+    {
+        String strValue = getAttribute( strAttributeName );
+
+        if ( StringUtils.isBlank( strValue ) || !StringUtils.isNumeric( strValue ) )
+        {
+            return ID_INVALID;
+        }
+
+        try
+        {
+            return Integer.parseInt( strValue );
+        }
+        catch( NumberFormatException e )
+        {
+            return ID_INVALID;
+        }
+    }
+
+    /**
+     * Checks that the attributes holding identifiers are all valid. An invalid attribute is logged once per rule and
+     * value, so that a broken rule does not fill the log on every document event.
+     *
+     * @param strAttributeNames
+     *            The names of the attributes holding identifiers
+     * @return true if every attribute holds a valid identifier, false if the rule cannot be applied
+     */
+    protected boolean hasValidIdAttributes( String... strAttributeNames )
+    {
+        for ( String strAttributeName : strAttributeNames )
+        {
+            if ( getIdAttribute( strAttributeName ) == ID_INVALID )
+            {
+                String strValue = getAttribute( strAttributeName );
+
+                if ( _setInvalidAttributesLogged.add( getId( ) + "|" + strAttributeName + "|" + strValue ) )
+                {
+                    AppLogService.error( "Document rule {} ({}) skipped : the attribute {} is missing or invalid ({})", getId( ), getRuleTypeId( ),
+                            strAttributeName, strValue );
+                }
+
+                return false;
+            }
+        }
+
+        return true;
     }
 }

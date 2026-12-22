@@ -34,6 +34,7 @@
 package fr.paris.lutece.plugins.document.modules.rulemovespace.business;
 
 import fr.paris.lutece.plugins.document.business.rules.AbstractRule;
+import fr.paris.lutece.plugins.document.business.spaces.DocumentSpaceHome;
 import fr.paris.lutece.plugins.document.business.workflow.DocumentState;
 import fr.paris.lutece.plugins.document.business.workflow.DocumentStateHome;
 import fr.paris.lutece.plugins.document.service.DocumentEvent;
@@ -83,6 +84,10 @@ public class MoveSpaceRule extends AbstractRule implements Serializable
     private static final String PROPERTY_RULE_DESCRIPTION = "module.document.rulemovespace.ruleLiteral";
     private static final String PROPERTY_RULE_ERROR_NOT_SELECT_SPACE_SOURCE = "module.document.rulemovespace.message.create_rule_move_space.errorNotSelectSpaceSource";
     private static final String PROPERTY_RULE_ERROR_NOT_SELECT_SPACE_DESTINATION = "module.document.rulemovespace.message.create_rule_move_space.errorNotSelectSpaceDestination";
+    private static final String PROPERTY_RULE_ERROR_NOT_SELECT_STATE = "module.document.rulemovespace.message.create_rule_move_space.errorNotSelectState";
+    private static final String PROPERTY_RULE_ERROR_UNKNOWN_SPACE_SOURCE = "module.document.rulemovespace.message.create_rule_move_space.errorUnknownSpaceSource";
+    private static final String PROPERTY_RULE_ERROR_UNKNOWN_SPACE_DESTINATION = "module.document.rulemovespace.message.create_rule_move_space.errorUnknownSpaceDestination";
+    private static final String PROPERTY_RULE_ERROR_UNKNOWN_STATE = "module.document.rulemovespace.message.create_rule_move_space.errorUnknownState";
     private static final String PROPERTY_RULE_ERROR_SAME_SPACE = "module.document.rulemovespace.message.create_rule_move_space.errorSameSpace";
     private static final String PROPERTY_RULE_UNKNOWN_ERROR = "module.document.rulemovespace.message.create_rule_move_space.unknownError";
     private static final String PROPERTY_RULE_NAME = "module.document.rulemovespace.ruleName";
@@ -112,24 +117,28 @@ public class MoveSpaceRule extends AbstractRule implements Serializable
     @Override
     public void apply( DocumentEvent event ) throws DocumentException
     {
-        try
+        // a rule with a missing or invalid attribute is skipped (and logged once) : it must not break the document event
+        if ( !hasValidIdAttributes( PARAMETER_SPACE_SOURCE_ID, PARAMETER_SPACE_DESTINATION_ID, PARAMETER_STATE_ID ) )
         {
-            int nSourceSpace = Integer.parseInt( getAttribute( PARAMETER_SPACE_SOURCE_ID ) );
-            int nDestinationSpace = Integer.parseInt( getAttribute( PARAMETER_SPACE_DESTINATION_ID ) );
-            int nState = Integer.parseInt( getAttribute( PARAMETER_STATE_ID ) );
-
-            if ( ( event.getStateId(  ) == nState ) && ( nSourceSpace != nDestinationSpace ) )
-            {
-                if ( event.getSpaceId(  ) == nSourceSpace )
-                {
-                    _documentService.moveDocument( event.getDocument(  ), event.getUser(  ), nDestinationSpace );
-                }
-            }
+            return;
         }
-        catch ( Exception e )
+
+        int nSourceSpace = getIdAttribute( PARAMETER_SPACE_SOURCE_ID );
+        int nDestinationSpace = getIdAttribute( PARAMETER_SPACE_DESTINATION_ID );
+        int nState = getIdAttribute( PARAMETER_STATE_ID );
+
+        if ( ( event.getStateId(  ) == nState ) && ( nSourceSpace != nDestinationSpace ) &&
+                ( event.getSpaceId(  ) == nSourceSpace ) )
         {
-            AppLogService.error( "Error in MoveSpaceRule event : {}", e.getMessage(  ), e );
-            throw new DocumentException( PROPERTY_RULE_UNKNOWN_ERROR );
+            try
+            {
+                _documentService.moveDocument( event.getDocument(  ), event.getUser(  ), nDestinationSpace );
+            }
+            catch ( Exception e )
+            {
+                AppLogService.error( "Error in MoveSpaceRule event : {}", e.getMessage(  ), e );
+                throw new DocumentException( PROPERTY_RULE_UNKNOWN_ERROR );
+            }
         }
     }
 
@@ -156,17 +165,12 @@ public class MoveSpaceRule extends AbstractRule implements Serializable
 
         if ( this.getAttribute( PARAMETER_SPACE_SOURCE_ID ) != null )
         {
-            int nIdSpaceSource = -1;
+            int nIdSpaceSource = getIdAttribute( PARAMETER_SPACE_SOURCE_ID );
             String strPathSpaceSource;
 
-            try
+            if ( nIdSpaceSource != ID_INVALID )
             {
-                nIdSpaceSource = Integer.parseInt( this.getAttribute( PARAMETER_SPACE_SOURCE_ID ) );
                 model.put( MARK_SPACE_SOURCE_ID, nIdSpaceSource );
-            }
-            catch ( NumberFormatException ne )
-            {
-                AppLogService.error( ne );
             }
 
             strPathSpaceSource = _documentSpacesService.getLabelSpacePath( nIdSpaceSource, user );
@@ -175,17 +179,12 @@ public class MoveSpaceRule extends AbstractRule implements Serializable
 
         if ( this.getAttribute( PARAMETER_SPACE_DESTINATION_ID ) != null )
         {
-            int nIdSpaceDestination = -1;
+            int nIdSpaceDestination = getIdAttribute( PARAMETER_SPACE_DESTINATION_ID );
             String strPathSpaceDestination;
 
-            try
+            if ( nIdSpaceDestination != ID_INVALID )
             {
-                nIdSpaceDestination = Integer.parseInt( this.getAttribute( PARAMETER_SPACE_DESTINATION_ID ) );
                 model.put( MARK_SPACE_DESTINATION_ID, nIdSpaceDestination );
-            }
-            catch ( NumberFormatException ne )
-            {
-                AppLogService.error( ne );
             }
 
             strPathSpaceDestination = _documentSpacesService.getLabelSpacePath( nIdSpaceDestination, user );
@@ -229,21 +228,39 @@ public class MoveSpaceRule extends AbstractRule implements Serializable
     @Override
     public String validateRule(  )
     {
-        String strSourceSpaceId = getAttribute( PARAMETER_SPACE_SOURCE_ID );
-        String strDestinationSpaceId = getAttribute( PARAMETER_SPACE_DESTINATION_ID );
+        int nSourceSpace = getIdAttribute( PARAMETER_SPACE_SOURCE_ID );
+        int nDestinationSpace = getIdAttribute( PARAMETER_SPACE_DESTINATION_ID );
+        int nState = getIdAttribute( PARAMETER_STATE_ID );
 
-        if ( IntegerUtils.isNotNumeric( strSourceSpaceId ) )
+        if ( nSourceSpace == ID_INVALID )
         {
             return PROPERTY_RULE_ERROR_NOT_SELECT_SPACE_SOURCE;
         }
 
-        if ( IntegerUtils.isNotNumeric( strDestinationSpaceId ) )
+        if ( nDestinationSpace == ID_INVALID )
         {
             return PROPERTY_RULE_ERROR_NOT_SELECT_SPACE_DESTINATION;
         }
 
-        int nSourceSpace = IntegerUtils.convert( getAttribute( PARAMETER_SPACE_SOURCE_ID ) );
-        int nDestinationSpace = IntegerUtils.convert( getAttribute( PARAMETER_SPACE_DESTINATION_ID ) );
+        if ( nState == ID_INVALID )
+        {
+            return PROPERTY_RULE_ERROR_NOT_SELECT_STATE;
+        }
+
+        if ( DocumentSpaceHome.findByPrimaryKey( nSourceSpace ) == null )
+        {
+            return PROPERTY_RULE_ERROR_UNKNOWN_SPACE_SOURCE;
+        }
+
+        if ( DocumentSpaceHome.findByPrimaryKey( nDestinationSpace ) == null )
+        {
+            return PROPERTY_RULE_ERROR_UNKNOWN_SPACE_DESTINATION;
+        }
+
+        if ( DocumentStateHome.findByPrimaryKey( nState ) == null )
+        {
+            return PROPERTY_RULE_ERROR_UNKNOWN_STATE;
+        }
 
         if ( nSourceSpace == nDestinationSpace )
         {

@@ -43,6 +43,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import fr.paris.lutece.plugins.document.business.rules.RuleHome;
 import fr.paris.lutece.portal.business.right.Right;
 import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.business.user.AdminUserHome;
@@ -132,6 +133,43 @@ public class DocumentRulesJspBeanTest extends LuteceTestCase
         String strResult = _instance.doSaveRuleSession( request );
 
         assertTrue( strResult.contains( ADMIN_MESSAGE_JSP ), "An error message is expected, got : " + strResult );
+    }
+
+    /**
+     * A move space rule posted without state, or with an unknown source space, is refused with its message and is not
+     * stored (a stored rule with a missing attribute made every document creation fail)
+     */
+    @Test
+    public void testDoCreateMoveSpaceRuleWithMissingOrInvalidIds( ) throws AccessDeniedException
+    {
+        int nRulesBefore = RuleHome.findByRuleTypeKey( "moveSpace" ).size( );
+
+        MockHttpServletRequest request = newAdminRequest( );
+        request.setParameter( SecurityTokenService.PARAMETER_TOKEN, _securityTokenService.getToken( request, TOKEN_ACTION ) );
+        request.setParameter( PARAMETER_RULE_TYPE_ID, "moveSpace" );
+        request.setParameter( "id_space_source", "1" );
+        request.setParameter( "id_space_destination", "2" );
+
+        String strResult = _instance.doCreateRule( request );
+
+        assertTrue( strResult.contains( ADMIN_MESSAGE_JSP ), "An error message is expected, got : " + strResult );
+        assertEquals( I18nService.getLocalizedString( "module.document.rulemovespace.message.create_rule_move_space.errorNotSelectState", Locale.FRANCE ),
+                AdminMessageService.getMessage( request ).getText( Locale.FRANCE ) );
+
+        request = newAdminRequest( );
+        request.setParameter( SecurityTokenService.PARAMETER_TOKEN, _securityTokenService.getToken( request, TOKEN_ACTION ) );
+        request.setParameter( PARAMETER_RULE_TYPE_ID, "moveSpace" );
+        request.setParameter( "id_space_source", "999999" );
+        request.setParameter( "id_space_destination", "2" );
+        request.setParameter( "id_state", "1" );
+
+        strResult = _instance.doCreateRule( request );
+
+        assertTrue( strResult.contains( ADMIN_MESSAGE_JSP ), "An error message is expected, got : " + strResult );
+        assertEquals(
+                I18nService.getLocalizedString( "module.document.rulemovespace.message.create_rule_move_space.errorUnknownSpaceSource", Locale.FRANCE ),
+                AdminMessageService.getMessage( request ).getText( Locale.FRANCE ) );
+        assertEquals( nRulesBefore, RuleHome.findByRuleTypeKey( "moveSpace" ).size( ), "No rule is stored" );
     }
 
     @Test

@@ -38,6 +38,7 @@ import fr.paris.lutece.plugins.document.business.rules.Rule;
 import fr.paris.lutece.plugins.document.business.rules.RuleHome;
 import fr.paris.lutece.plugins.document.service.DocumentEvent;
 import fr.paris.lutece.plugins.document.service.DocumentException;
+import fr.paris.lutece.portal.service.util.AppLogService;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.context.Initialized;
 import jakarta.enterprise.event.Observes;
@@ -73,16 +74,31 @@ public class RuleEngine
     }
     
     /**
-     * Process a document event
+     * Process a document event. Each rule is applied on its own : a rule that fails is logged and the other rules are
+     * still applied, so that a broken rule never makes the document action (creation, state change...) fail.
      * @param event The event to process
-     * @throws DocumentException raise when error occurs in event or rule
+     * @throws DocumentException never raised by the rules any more, kept for compatibility
      */
     public void processDocumentEvent( DocumentEvent event )
         throws DocumentException
     {
         for ( Rule rule : RuleHome.findAll( Locale.getDefault(  ) ) )
         {
-            rule.apply( event );
+            if ( rule == null )
+            {
+                continue;
+            }
+
+            try
+            {
+                rule.apply( event );
+            }
+            catch ( DocumentException | RuntimeException e )
+            {
+                AppLogService.error( "Document rule {} ({}) failed on the event {} of the document {} : {}", rule.getId(  ),
+                    rule.getRuleTypeId(  ), event.getEventType(  ), ( event.getDocument(  ) != null ) ? event.getDocument(  ).getId(  ) : null,
+                    e.getMessage(  ), e );
+            }
         }
     }
     
