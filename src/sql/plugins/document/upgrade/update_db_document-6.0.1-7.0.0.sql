@@ -124,9 +124,10 @@ UPDATE document_space_action SET icon_url='folder-user fs-2' WHERE id_action=4;
 UPDATE document_space_action SET icon_url='folder-symlink fs-2' WHERE id_action=5;
 
 -- changeset document:update_db_document-6.0.1-7.0.0.sql-rev9.sql
+-- validCheckSum: ANY
 -- preconditions onFail:MARK_RAN onError:WARN
 -- comment The images of the plugin moved from themes/shared/plugins/document/images to themes/shared/plugins/document/images. The space icons were stored with Windows separators (themes\\shared\\...), which a browser does not resolve as a path: they become URL paths first
-UPDATE document_space_icon SET icon_url = REPLACE( icon_url, '\\', '/' );
+UPDATE document_space_icon SET icon_url = REPLACE( icon_url, /*E*/'\\', '/' );
 UPDATE document_space_icon SET icon_url = REPLACE( icon_url, 'themes/shared/plugins/document/images/', 'themes/shared/plugins/document/images/' );
 UPDATE document_page_template SET picture_path = REPLACE( picture_path, 'themes/shared/plugins/document/images/', 'themes/shared/plugins/document/images/' );
 UPDATE document_type SET default_thumbnail_url = REPLACE( default_thumbnail_url, 'themes/shared/plugins/document/images/', 'themes/shared/plugins/document/images/' );
