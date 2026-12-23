@@ -34,11 +34,15 @@
 package fr.paris.lutece.plugins.document.business;
 
 import fr.paris.lutece.plugins.document.service.docsearch.DocSearchService;
+import fr.paris.lutece.portal.service.database.AppConnectionService;
+import fr.paris.lutece.portal.service.database.PluginConnectionService;
 import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.resource.ExtendableResourceRemovalListenerService;
 import fr.paris.lutece.portal.service.util.AppLogService;
 import jakarta.enterprise.inject.spi.CDI;
 
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
@@ -415,10 +419,15 @@ public final class DocumentHome
     /**
      * Get the max_allowed_packet value from MySQL configuration
      *
-     * @return the max_allowed_packet value as a String (e.g., "16777216" or "16M"), or null if unable to retrieve
+     * @return the max_allowed_packet value as a String (e.g., "16777216" or "16M"), or null if unable to retrieve or if the database is not
+     *         MySQL / MariaDB (the variable and the SHOW command exist only there)
      */
     public static String getMaxAllowedPacket( )
     {
+        if ( !isMySqlDatabase( ) )
+        {
+            return null;
+        }
         String strSQL = "SHOW VARIABLES LIKE 'max_allowed_packet'";
         String strMaxPacket = null;
         
@@ -439,5 +448,34 @@ public final class DocumentHome
         }
         
         return strMaxPacket;
+    }
+
+    /**
+     * Tells whether the database of the default pool is MySQL or MariaDB
+     *
+     * @return true for MySQL or MariaDB
+     */
+    private static boolean isMySqlDatabase( )
+    {
+        PluginConnectionService connectionService = AppConnectionService.getDefaultConnectionService( );
+        Connection connection = null;
+        try
+        {
+            connection = connectionService.getConnection( );
+            String strProduct = connection.getMetaData( ).getDatabaseProductName( );
+            return strProduct != null && ( strProduct.toLowerCase( Locale.ROOT ).contains( "mysql" ) || strProduct.toLowerCase( Locale.ROOT ).contains( "mariadb" ) );
+        }
+        catch( SQLException e )
+        {
+            AppLogService.error( "Unable to read the product name of the database: {}", e.getMessage( ), e );
+            return false;
+        }
+        finally
+        {
+            if ( connection != null )
+            {
+                connectionService.freeConnection( connection );
+            }
+        }
     }
 }

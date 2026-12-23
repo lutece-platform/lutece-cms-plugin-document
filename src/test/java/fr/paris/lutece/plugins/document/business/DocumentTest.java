@@ -169,4 +169,10 @@ public class DocumentTest extends LuteceTestCase
         documentStored = DocumentHome.findByPrimaryKey( document.getId(  ) );
         assertNull( documentStored );
     }
+    @Test
+    public void testMaxAllowedPacketOnlyOnMySql( )
+    {
+        // SHOW VARIABLES exists only on MySQL / MariaDB: on another database (HSQLDB here, PostgreSQL) nothing is queried
+        assertNull( DocumentHome.getMaxAllowedPacket( ) );
+    }
 }
