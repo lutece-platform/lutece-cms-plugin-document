@@ -49,9 +49,9 @@ import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.mail.MailService;
 import fr.paris.lutece.portal.service.mailinglist.AdminMailingListService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.util.ReferenceItem;
 import fr.paris.lutece.util.ReferenceList;
 import fr.paris.lutece.util.html.HtmlTemplate;
@@ -63,6 +63,8 @@ import jakarta.inject.Named;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.text.StringEscapeUtils;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.io.Serializable;
 import java.util.Optional;
@@ -80,6 +82,7 @@ import java.util.StringTokenizer;
 @Named("document.NotifyUsersRule")
 public class NotifyUsersRule extends AbstractRule implements Serializable
 {
+	private static final Logger LOGGER = LogManager.getLogger( );
     private static final long serialVersionUID = 1L;
     
     // Constants
@@ -211,7 +214,8 @@ public class NotifyUsersRule extends AbstractRule implements Serializable
         }
         catch ( Exception e )
         {
-            AppLogService.error( "Error in NotifyUserRule event : {}", e.getMessage(  ), e );
+            // The message of the exception may hold the address of a recipient
+            LOGGER.error( "The users were not all notified of the event on a document: {}", RepeatedErrorLog.describe( e ) );
         }
     }
 
@@ -256,7 +260,7 @@ public class NotifyUsersRule extends AbstractRule implements Serializable
             }
             catch ( NumberFormatException ne )
             {
-                AppLogService.error( ne );
+                LOGGER.error( "The source space of a notification rule is not a number", ne );
             }
 
             strPathSpaceSource = _documentSpacesService.getLabelSpacePath( nIdSpaceSource, user );
