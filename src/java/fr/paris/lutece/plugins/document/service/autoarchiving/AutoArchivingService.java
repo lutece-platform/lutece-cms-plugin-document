@@ -41,7 +41,8 @@ import fr.paris.lutece.plugins.document.service.DocumentService;
 import fr.paris.lutece.plugins.document.service.publishing.PublishingService;
 import fr.paris.lutece.portal.business.portlet.Portlet;
 import fr.paris.lutece.portal.business.portlet.PortletHome;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
@@ -55,6 +56,7 @@ import jakarta.inject.Named;
 @Named( "document.AutoArchivingService" )
 public class AutoArchivingService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
 
 	@Inject
 	private DocumentListPortletHome _documentListPortletHome;
@@ -101,7 +103,7 @@ public class AutoArchivingService
                     }
                     catch ( DocumentException e )
                     {
-                        AppLogService.error( "[AutoArchivingDaemon] Error when archiving document (id:{}). {}", document.getId(  ), e.getMessage(  ), e );
+                        LOGGER.error( "[AutoArchivingDaemon] Error when archiving document (id:{})", document.getId(  ), e );
                     }
                 }
             }

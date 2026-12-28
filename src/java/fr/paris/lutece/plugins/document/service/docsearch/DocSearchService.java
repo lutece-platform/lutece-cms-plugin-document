@@ -43,7 +43,9 @@ import fr.paris.lutece.plugins.document.service.spaces.DocumentSpacesService;
 import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.service.search.IndexationService;
 import fr.paris.lutece.portal.service.util.AppException;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -98,6 +100,7 @@ import java.util.Locale;
 @Named( "document.DocSearchService" )
 public class DocSearchService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // Constants corresponding to the variables defined in the lutece.properties file
     public static final String PATH_INDEX = "document.docsearch.lucene.indexPath";
     public static final String PARAM_FORCING = "forcing";
@@ -226,7 +229,7 @@ public class DocSearchService
                         sbLogs.append( e.getClass(  ) );
                         sbLogs.append( "\r\n with message: " );
                         sbLogs.append( e.getMessage(  ) );
-                        AppLogService.error( "Indexing error : ", e );
+                        LOGGER.error( "The document {} cannot be indexed", luceneDocumentId, e );
                     }
 
                     removeIndexerAction( action.getIdAction(  ) );
@@ -268,7 +271,7 @@ public class DocSearchService
                         sbLogs.append( e.getClass(  ) );
                         sbLogs.append( "\r\n with message: " );
                         sbLogs.append( e.getMessage(  ) );
-                        AppLogService.error( "Indexing error : ", e );
+                        LOGGER.error( "The document {} cannot be indexed", luceneDocumentId, e );
                     }
 
                     removeIndexerAction( action.getIdAction(  ) );
@@ -323,7 +326,7 @@ public class DocSearchService
                         sbLogs.append( e.getClass(  ) );
                         sbLogs.append( "\r\n with message: " );
                         sbLogs.append( e.getMessage(  ) );
-                        AppLogService.error( "Indexing error : ", e );
+                        LOGGER.error( "The document {} cannot be indexed", luceneDocumentId, e );
                     }
                 }
             }
@@ -340,7 +343,7 @@ public class DocSearchService
             sbLogs.append( "\n with message: " );
             sbLogs.append( e.getMessage(  ) );
             sbLogs.append( "\r\n" );
-            AppLogService.error( "Indexing error : {}", e.getMessage(  ), e );
+            LOGGER.error( "The indexing of the documents stopped on an error", e );
         }
         finally
         {
@@ -353,7 +356,7 @@ public class DocSearchService
             }
             catch ( IOException e )
             {
-                AppLogService.error( e.getMessage(  ), e );
+                LOGGER.error( "The index of the documents cannot be closed", e );
             }
         }
 
@@ -413,7 +416,7 @@ public class DocSearchService
         }
         catch ( Exception e )
         {
-            AppLogService.error( e.getMessage(  ), e );
+            LOGGER.error( "The index of the documents cannot be searched: {}", RepeatedErrorLog.describe( e ) );
         }
 
         return listResults;
@@ -553,7 +556,7 @@ public class DocSearchService
         }
         catch ( Exception e )
         {
-            AppLogService.error( e.getMessage(  ), e );
+            LOGGER.error( "The index of the documents cannot be searched: {}", RepeatedErrorLog.describe( e ) );
         }
 
         return listResults;
@@ -621,7 +624,7 @@ public class DocSearchService
         }
         catch ( ParseException e )
         {
-            AppLogService.error( e );
+            LOGGER.debug( "A date of the search of documents is not valid" );
 
             return null;
         }

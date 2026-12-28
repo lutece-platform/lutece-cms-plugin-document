@@ -43,7 +43,8 @@ import fr.paris.lutece.plugins.document.service.AttributeManager;
 import fr.paris.lutece.portal.business.regularexpression.RegularExpression;
 import fr.paris.lutece.portal.service.regularexpression.RegularExpressionService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.html.HtmlTemplate;
 
 import org.apache.commons.lang3.StringUtils;
@@ -68,6 +69,7 @@ import jakarta.servlet.http.HttpServletRequest;
  */
 public abstract class DefaultManager implements AttributeManager
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String MARK_ATTRIBUTE = "attribute";
     private static final String MARK_ATTRIBUTE_PARAMETERS = "parameters";
     private static final String MARK_DOCUMENT = "document";
@@ -162,7 +164,7 @@ public abstract class DefaultManager implements AttributeManager
                 }
                 catch ( IOException e )
                 {
-                    AppLogService.error( "Erreur ", e );
+                    LOGGER.error( "The value of a document attribute is not valid JSON", e );
                 }
 
                 String strGeometry = "";

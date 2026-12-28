@@ -85,7 +85,8 @@ import fr.paris.lutece.portal.service.rbac.RBACService;
 import fr.paris.lutece.portal.service.search.IndexationService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.template.HtmlMarkup;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.service.workgroup.AdminWorkgroupService;
@@ -135,6 +136,7 @@ import jakarta.servlet.http.HttpServletRequest;
 @Named
 public class DocumentJspBean extends PluginAdminPageJspBean
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     public static final String RIGHT_DOCUMENT_MANAGEMENT = "DOCUMENT_MANAGEMENT";
     /** Action of the security tokens of the document management actions, also used by the document dashboard */
     public static final String SECURITY_TOKEN_ACTION = "jsp/admin/plugins/document/ManageDocuments.jsp";
@@ -985,7 +987,7 @@ public class DocumentJspBean extends PluginAdminPageJspBean
         }
         catch ( NumberFormatException ne )
         {
-            AppLogService.error( ne );
+            LOGGER.debug( "The id of the document or of the action is not a number" );
         }
 
         Document document = DocumentHome.findByPrimaryKeyWithoutBinaries( nDocumentId );
@@ -1042,7 +1044,7 @@ public class DocumentJspBean extends PluginAdminPageJspBean
         }
         catch ( NumberFormatException ne )
         {
-            AppLogService.error( ne );
+            LOGGER.debug( "The id of the document or of the action is not a number" );
         }
 
         Document document = DocumentHome.findByPrimaryKeyWithoutBinaries( nDocumentId );
@@ -1115,7 +1117,7 @@ public class DocumentJspBean extends PluginAdminPageJspBean
         }
         catch ( NumberFormatException ne )
         {
-            AppLogService.error( ne );
+            LOGGER.debug( "The id of the document or of the action is not a number" );
         }
 
         Document document = DocumentHome.findByPrimaryKeyWithoutBinaries( nDocumentId );
@@ -1191,7 +1193,7 @@ public class DocumentJspBean extends PluginAdminPageJspBean
             }
             catch ( NumberFormatException ne )
             {
-                AppLogService.error( ne );
+                LOGGER.debug( "The id of a selected document is not a number" );
             }
         }
 
@@ -1236,7 +1238,7 @@ public class DocumentJspBean extends PluginAdminPageJspBean
             }
             catch ( NumberFormatException ne )
             {
-                AppLogService.error( ne );
+                LOGGER.debug( "The id of a selected document is not a number" );
             }
         }
 
@@ -1508,7 +1510,7 @@ public class DocumentJspBean extends PluginAdminPageJspBean
         }
         catch ( NumberFormatException ne )
         {
-            AppLogService.error( ne );
+            LOGGER.debug( "The id of the document or of the action is not a number" );
         }
 
         Document document = DocumentHome.findByPrimaryKeyWithoutBinaries( nDocumentId );
@@ -1823,7 +1825,7 @@ public class DocumentJspBean extends PluginAdminPageJspBean
             }
             catch ( ParseException e )
             {
-                AppLogService.error( e );
+                LOGGER.debug( "A date of the mass archiving is not valid" );
             }
         }
         else if ( "space".equals( strCriteria ) )

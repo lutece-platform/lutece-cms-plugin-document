@@ -45,7 +45,8 @@ import fr.paris.lutece.plugins.document.utils.IntegerUtils;
 import fr.paris.lutece.portal.business.user.AdminUser;
 import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.ReferenceItem;
 import fr.paris.lutece.util.html.HtmlTemplate;
 import jakarta.enterprise.context.Dependent;
@@ -69,6 +70,7 @@ import java.util.Map;
 @Named("document.MoveSpaceRule")
 public class MoveSpaceRule extends AbstractRule implements Serializable
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final long serialVersionUID = 1L;
 
     private static final String TEMPLATE_CREATE_RULE = "/admin/plugins/document/modules/rulemovespace/create_rule_move_space.html";
@@ -136,7 +138,7 @@ public class MoveSpaceRule extends AbstractRule implements Serializable
             }
             catch ( Exception e )
             {
-                AppLogService.error( "Error in MoveSpaceRule event : {}", e.getMessage(  ), e );
+                LOGGER.error( "Error in MoveSpaceRule event", e );
                 throw new DocumentException( PROPERTY_RULE_UNKNOWN_ERROR );
             }
         }

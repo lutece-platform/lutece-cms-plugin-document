@@ -38,7 +38,8 @@ import fr.paris.lutece.plugins.document.business.rules.Rule;
 import fr.paris.lutece.plugins.document.business.rules.RuleHome;
 import fr.paris.lutece.plugins.document.service.DocumentEvent;
 import fr.paris.lutece.plugins.document.service.DocumentException;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.context.Initialized;
 import jakarta.enterprise.event.Observes;
@@ -55,6 +56,7 @@ import java.util.Locale;
 @Named("document.RuleEngine")
 public class RuleEngine
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
 
     /**
      * Creates a new instance of RuleEngine
@@ -95,7 +97,7 @@ public class RuleEngine
             }
             catch ( DocumentException | RuntimeException e )
             {
-                AppLogService.error( "Document rule {} ({}) failed on the event {} of the document {} : {}", rule.getId(  ),
+                LOGGER.error( "Document rule {} ({}) failed on the event {} of the document {} : {}", rule.getId(  ),
                     rule.getRuleTypeId(  ), event.getEventType(  ), ( event.getDocument(  ) != null ) ? event.getDocument(  ).getId(  ) : null,
                     e.getMessage(  ), e );
             }

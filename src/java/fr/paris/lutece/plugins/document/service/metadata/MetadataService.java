@@ -34,7 +34,8 @@
 package fr.paris.lutece.plugins.document.service.metadata;
 
 import fr.paris.lutece.portal.service.i18n.I18nService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.util.ReferenceList;
 
@@ -55,6 +56,7 @@ import java.util.StringTokenizer;
  */
 public class MetadataService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     public static final String NO_HANDLER = "none";
     private static final String PROPERTY_HANDLERS_LIST = "document.metadata.handlersList";
     private static final String PREFIX_HANDLER = "document.metadata.handler.";
@@ -141,7 +143,7 @@ public class MetadataService
         }
         catch( JsonProcessingException e )
         {
-            AppLogService.error( "Invalid document metadata, not indexed : {}", e.getMessage( ), e );
+            LOGGER.error( "Invalid document metadata, not indexed", e );
 
             return StringUtils.EMPTY;
         }

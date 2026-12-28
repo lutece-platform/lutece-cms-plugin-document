@@ -34,7 +34,8 @@
 package fr.paris.lutece.plugins.document.service;
 
 import fr.paris.lutece.plugins.document.business.attributes.AttributeTypeHome;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.ReferenceItem;
 import fr.paris.lutece.util.ReferenceList;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -59,6 +60,7 @@ import java.util.Map;
 @Named( "document.AttributeService" )
 public class AttributeService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private final Object _lock = new Object( );
 
     /** The managers by attribute type code, null until they are loaded */
@@ -125,7 +127,7 @@ public class AttributeService
             }
             catch ( ReflectiveOperationException e )
             {
-                AppLogService.error( e.getMessage(  ), e );
+                LOGGER.error( "The manager {} of the attribute type {} cannot be created", strManagerClass, item.getCode( ), e );
             }
         }
 

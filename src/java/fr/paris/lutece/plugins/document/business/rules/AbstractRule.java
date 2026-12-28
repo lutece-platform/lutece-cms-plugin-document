@@ -34,7 +34,8 @@
 package fr.paris.lutece.plugins.document.business.rules;
 
 import fr.paris.lutece.portal.business.user.AdminUser;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.util.HashMap;
 import java.util.Locale;
@@ -51,6 +52,7 @@ import jakarta.servlet.http.HttpServletRequest;
  */
 public abstract class AbstractRule implements Rule
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String PARAMETER_RULE_TYPE_ID = "id_rule_type";
 
     /** Value returned by {@link #getIdAttribute(String)} for a missing or invalid identifier */
@@ -260,7 +262,7 @@ public abstract class AbstractRule implements Rule
 
                 if ( _setInvalidAttributesLogged.add( getId( ) + "|" + strAttributeName + "|" + strValue ) )
                 {
-                    AppLogService.error( "Document rule {} ({}) skipped : the attribute {} is missing or invalid ({})", getId( ), getRuleTypeId( ),
+                    LOGGER.error( "Document rule {} ({}) skipped : the attribute {} is missing or invalid ({})", getId( ), getRuleTypeId( ),
                             strAttributeName, strValue );
                 }
 

@@ -38,7 +38,8 @@ import fr.paris.lutece.portal.service.database.AppConnectionService;
 import fr.paris.lutece.portal.service.database.PluginConnectionService;
 import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.resource.ExtendableResourceRemovalListenerService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import jakarta.enterprise.inject.spi.CDI;
 
 import java.sql.Connection;
@@ -53,6 +54,7 @@ import java.util.Map;
  */
 public final class DocumentHome
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     // Static variable pointed at the DAO instance
     private static IDocumentDAO _dao =  CDI.current( ).select( IDocumentDAO.class ).get( );
 
@@ -442,7 +444,7 @@ public final class DocumentHome
         }
         catch ( Exception e )
         {
-            AppLogService.error( "Error while retrieving MySQL variable 'max_allowed_packet' : {}", e.getMessage(  ), e );
+            LOGGER.error( "Error while retrieving MySQL variable 'max_allowed_packet'", e );
             // Return null if unable to query
             strMaxPacket = null;
         }
@@ -467,7 +469,7 @@ public final class DocumentHome
         }
         catch( SQLException e )
         {
-            AppLogService.error( "Unable to read the product name of the database: {}", e.getMessage( ), e );
+            LOGGER.error( "Unable to read the product name of the database", e );
             return false;
         }
         finally

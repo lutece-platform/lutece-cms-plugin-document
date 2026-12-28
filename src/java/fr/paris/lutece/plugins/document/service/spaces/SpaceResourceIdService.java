@@ -41,7 +41,8 @@ import fr.paris.lutece.portal.service.rbac.Permission;
 import fr.paris.lutece.portal.service.rbac.ResourceIdService;
 import fr.paris.lutece.portal.service.rbac.ResourceType;
 import fr.paris.lutece.portal.service.rbac.ResourceTypeManager;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.ReferenceList;
 
 import org.apache.commons.lang3.StringUtils;
@@ -54,6 +55,7 @@ import java.util.Locale;
  */
 public class SpaceResourceIdService extends ResourceIdService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /** Permission for creating a space */
     public static final String PERMISSION_CREATE = "CREATE";
 
@@ -151,11 +153,11 @@ public class SpaceResourceIdService extends ResourceIdService
                 return space.getName(  );
             }
 
-            AppLogService.error( "SpaceResourceIdService - The space is not found." );
+            LOGGER.error( "SpaceResourceIdService - The space is not found." );
         }
         else
         {
-            AppLogService.error( "SpaceResourceIdService - The id is blank or is not numeric." );
+            LOGGER.error( "SpaceResourceIdService - The id is blank or is not numeric." );
         }
 
         return StringUtils.EMPTY;

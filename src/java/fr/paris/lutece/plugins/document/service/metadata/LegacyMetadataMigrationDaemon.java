@@ -37,7 +37,8 @@ import fr.paris.lutece.plugins.document.business.DocumentHome;
 import fr.paris.lutece.plugins.document.service.metadata.LegacyMetadataConverter.LegacyMetadataException;
 import fr.paris.lutece.portal.service.daemon.Daemon;
 import fr.paris.lutece.portal.service.datastore.DatastoreService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.util.Map;
 
@@ -48,6 +49,7 @@ import java.util.Map;
  */
 public class LegacyMetadataMigrationDaemon extends Daemon
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /** Datastore key telling that the legacy metadata must be migrated */
     public static final String DATASTORE_KEY_PENDING = "document.legacyMetadataMigration.pending";
 
@@ -79,7 +81,7 @@ public class LegacyMetadataMigrationDaemon extends Daemon
             }
             catch( LegacyMetadataException e )
             {
-                AppLogService.error( "The metadata of the document {} can not be migrated : {}", entry.getKey( ), e.getMessage( ), e );
+                LOGGER.error( "The metadata of the document {} can not be migrated", entry.getKey( ), e );
                 nFailed++;
             }
         }

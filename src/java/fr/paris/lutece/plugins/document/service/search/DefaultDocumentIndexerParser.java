@@ -36,7 +36,8 @@ package fr.paris.lutece.plugins.document.service.search;
 import fr.paris.lutece.plugins.priority.annotation.LutecePriority;
 import fr.paris.lutece.portal.service.parser.Parser;
 import fr.paris.lutece.portal.service.parser.ParserException;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Alternative;
 import jakarta.inject.Named;
@@ -62,6 +63,7 @@ import java.nio.charset.StandardCharsets;
 @LutecePriority( "2" )
 public class DefaultDocumentIndexerParser implements Parser
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
 
 	private static final String DEFAULT_CHARSET = StandardCharsets.UTF_8.name( );
 
@@ -88,7 +90,7 @@ public class DefaultDocumentIndexerParser implements Parser
 		}
 		catch( IOException e )
 		{
-			AppLogService.error( e.getMessage( ), e );
+			LOGGER.error( "The text of an HTML document cannot be extracted", e );
 			throw new ParserException( "Erreur parsing HTML: " + e.getMessage( ), e );
 
 		}

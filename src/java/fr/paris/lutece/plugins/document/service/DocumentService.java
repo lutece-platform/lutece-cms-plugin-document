@@ -62,7 +62,8 @@ import fr.paris.lutece.portal.service.portal.PortalService;
 import fr.paris.lutece.portal.service.rbac.RBACResource;
 import fr.paris.lutece.portal.service.rbac.RBACService;
 import fr.paris.lutece.portal.service.upload.MultipartItem;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.web.constants.Messages;
 import fr.paris.lutece.portal.web.upload.MultipartHttpServletRequest;
 import fr.paris.lutece.util.date.DateUtil;
@@ -101,6 +102,7 @@ import java.util.Locale;
 @Named( "document.DocumentService" )
 public class DocumentService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
 	// PARAMETERS
 	private static final String PARAMETER_DOCUMENT_TITLE = "document_title";
 	private static final String PARAMETER_DOCUMENT_SUMMARY = "document_summary";
@@ -837,7 +839,7 @@ public class DocumentService
 		catch( Exception e )
 		{
 			// Log error but don't fail, use default value
-			AppLogService.error( "Unable to retrieve max_allowed_packet from MySQL, using default 16MB", e );
+			LOGGER.error( "Unable to retrieve max_allowed_packet from MySQL, using default 16MB", e );
 		}
 		
 		// Default: 16MB (MySQL default)
@@ -879,7 +881,7 @@ public class DocumentService
 		}
 		catch( NumberFormatException e )
 		{
-			AppLogService.error( "Unable to parse max_allowed_packet value: {}", strValue, e );
+			LOGGER.error( "Unable to parse max_allowed_packet value: {}", strValue, e );
 			return 16 * 1024 * 1024; // Default 16MB
 		}
 	}

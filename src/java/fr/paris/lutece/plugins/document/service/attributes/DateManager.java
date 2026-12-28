@@ -35,7 +35,8 @@ package fr.paris.lutece.plugins.document.service.attributes;
 
 import fr.paris.lutece.plugins.document.business.attributes.AttributeTypeParameter;
 import fr.paris.lutece.portal.service.i18n.I18nService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.util.date.DateUtil;
 
 import java.text.ParseException;
@@ -53,6 +54,7 @@ import java.util.Locale;
  */
 public class DateManager extends DefaultManager
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String TEMPLATE_CREATE_ATTRIBUTE = "admin/plugins/document/attributes/create_date.html";
     private static final String TEMPLATE_MODIFY_ATTRIBUTE = "admin/plugins/document/attributes/modify_date.html";
     private static final String TEMPLATE_CREATE_PARAMETERS_ATTRIBUTE = "admin/plugins/document/attributes/create_parameters_date.html";
@@ -222,7 +224,7 @@ public class DateManager extends DefaultManager
                 }
                 catch ( ParseException e )
                 {
-                    AppLogService.debug( "Bad date format" );
+                    LOGGER.debug( "Bad date format" );
                 }
             }
 

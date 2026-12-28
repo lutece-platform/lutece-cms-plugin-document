@@ -40,7 +40,8 @@ import fr.paris.lutece.plugins.document.business.attributes.DocumentAttribute;
 import fr.paris.lutece.portal.service.parser.Parser;
 import fr.paris.lutece.portal.service.parser.ParserException;
 import fr.paris.lutece.portal.service.search.SearchItem;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
@@ -72,6 +73,7 @@ import java.util.regex.Pattern;
 @Named( "document.DefaultDocSearchIndexer" )
 public class DefaultDocSearchIndexer implements IDocSearchIndexer
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
 
 	//Pattern for HTML detection
 	private static final Pattern HTML_TAG_PATTERN = Pattern.compile( "<[^>]+>" );
@@ -159,7 +161,7 @@ public class DefaultDocSearchIndexer implements IDocSearchIndexer
 			}
 			catch( ParserException | IOException e )
 			{
-				AppLogService.error( "Error parsing HTML content from text attributes", e );
+				LOGGER.error( "Error parsing HTML content from text attributes", e );
 			}
 		}
 
@@ -220,7 +222,7 @@ public class DefaultDocSearchIndexer implements IDocSearchIndexer
 							//Informative log
 							if( !_parserWarningLogged )
 							{
-								AppLogService.info( 
+								LOGGER.info( 
 									"Binary document attributes detected that could not be parsed. " +
 									"Install plugin-parser to enable full indexing of non-HTML documents (PDF, DOCX, XLSX, etc.)" 
 								);
@@ -228,12 +230,12 @@ public class DefaultDocSearchIndexer implements IDocSearchIndexer
 							}
 							
 							// Log for debug
-							AppLogService.debug( "Failed to parse binary attribute for document ID: {}, attribute: {}", document.getId( ), attribute.getName( ), e );
+							LOGGER.debug( "Failed to parse binary attribute for document ID: {}, attribute: {}", document.getId( ), attribute.getName( ), e );
 						}
 					}
 					catch( IOException e )
 					{
-						AppLogService.error( "Error reading binary stream for document ID: {}", document.getId( ), e );
+						LOGGER.error( "Error reading binary stream for document ID: {}", document.getId( ), e );
 					}
 				}
 			}

@@ -37,7 +37,8 @@ import fr.paris.lutece.plugins.document.business.history.HistoryEvent;
 import fr.paris.lutece.plugins.document.business.history.HistoryEventHome;
 import fr.paris.lutece.plugins.document.service.DocumentEvent;
 import fr.paris.lutece.plugins.document.service.DocumentException;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.context.Initialized;
 import jakarta.enterprise.event.Observes;
@@ -54,6 +55,7 @@ import java.sql.Timestamp;
 @Named( "document.DocumentHistoryService" )
 public class DocumentHistoryService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
 	private static final String PROPERTY_MESSAGE_DOCUMENT_CREATED = "document.history.message.documentCreated";
 	private static final String PROPERTY_MESSAGE_DOCUMENT_STATE_MODIFIED = "document.history.message.documentStateModified";
 	private static final String PROPERTY_MESSAGE_DOCUMENT_MODIFIED = "document.history.message.documentModified";
@@ -129,7 +131,7 @@ public class DocumentHistoryService
 		}
 		catch( Exception e )
 		{
-			AppLogService.error( "Error in History event : {}", e.getMessage( ), e );
+			LOGGER.error( "Error in History event", e );
 		}
 	}
 

@@ -50,7 +50,8 @@ import fr.paris.lutece.portal.service.parser.ParserException;
 import fr.paris.lutece.portal.service.search.IndexationService;
 import fr.paris.lutece.portal.service.search.SearchIndexer;
 import fr.paris.lutece.portal.service.search.SearchItem;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.util.ReferenceItem;
 import fr.paris.lutece.util.url.UrlItem;
@@ -78,6 +79,7 @@ import java.util.List;
  */
 public class DocumentIndexer implements SearchIndexer
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
 	public static final String INDEXER_NAME = "DocumentIndexer";
 	public static final String SHORT_NAME = "dcm";
 	private static final String INDEXER_DESCRIPTION = "Indexer service for documents";
@@ -284,7 +286,7 @@ public class DocumentIndexer implements SearchIndexer
 		}
 		catch( IOException e )
 		{
-			AppLogService.error( "Error indexing document content", e );
+			LOGGER.error( "Error indexing document content", e );
 			strContentToIndex = ""; // fallback if parse failed
 		}
 
@@ -308,7 +310,7 @@ public class DocumentIndexer implements SearchIndexer
 			}
 			catch( ParserException | IOException e )
 			{
-				AppLogService.error( "Error parsing HTML content from text attributes", e );
+				LOGGER.error( "Error parsing HTML content from text attributes", e );
 			}
 		}
 
@@ -374,7 +376,7 @@ public class DocumentIndexer implements SearchIndexer
 							// Informative Log 
 							if( !_parserWarningLogged )
 							{
-								AppLogService.info( 
+								LOGGER.info( 
 									"Binary document attributes detected that could not be parsed. " +
 									"Install plugin-parser to enable full indexing of non-HTML documents (PDF, DOCX, XLSX, etc.)" 
 								);
@@ -382,12 +384,12 @@ public class DocumentIndexer implements SearchIndexer
 							}
 							
 							// Debuging log
-							AppLogService.debug( "Failed to parse binary attribute for document ID: {}, attribute: {}", document.getId( ), attribute.getName( ), e );
+							LOGGER.debug( "Failed to parse binary attribute for document ID: {}, attribute: {}", document.getId( ), attribute.getName( ), e );
 						}
 					}
 					catch( Exception e )
 					{
-						AppLogService.error( "Error reading the stream for document ID: {}", document.getId( ), e );
+						LOGGER.error( "Error reading the stream for document ID: {}", document.getId( ), e );
 					}
 				}
 			}

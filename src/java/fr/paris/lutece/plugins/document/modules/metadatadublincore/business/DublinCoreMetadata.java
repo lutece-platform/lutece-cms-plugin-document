@@ -34,7 +34,8 @@
 package fr.paris.lutece.plugins.document.modules.metadatadublincore.business;
 
 import fr.paris.lutece.portal.service.util.AppException;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
@@ -59,6 +60,7 @@ import java.util.Map;
 } )
 public class DublinCoreMetadata
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     private static final String PROPERTY_DEFAULT_TITLE = "document-metadatadublincore.default.title";
     private static final String PROPERTY_DEFAULT_CREATOR = "document-metadatadublincore.default.creator";
     private static final String PROPERTY_DEFAULT_SUBJECT = "document-metadatadublincore.default.subject";
@@ -436,7 +438,7 @@ public class DublinCoreMetadata
             }
             catch( JsonProcessingException e )
             {
-                AppLogService.error( "Invalid Dublin Core metadata, the default values are used : {}", e.getMessage(  ), e );
+                LOGGER.error( "Invalid Dublin Core metadata, the default values are used", e );
             }
         }
 

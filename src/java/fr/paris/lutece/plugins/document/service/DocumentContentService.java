@@ -64,7 +64,8 @@ import fr.paris.lutece.portal.service.security.SecurityService;
 import fr.paris.lutece.portal.service.security.UserNotSignedException;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
 import fr.paris.lutece.portal.service.template.HtmlMarkup;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPropertiesService;
 import fr.paris.lutece.portal.web.PortalJspBean;
 import fr.paris.lutece.portal.web.constants.Parameters;
@@ -108,6 +109,7 @@ import javax.cache.configuration.Factory;
 
 public class DocumentContentService extends ContentService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     ///////////////////////////////////////////////////////////////////////////////////////////////////
     // Constants
     private static final String CONTENT_SERVICE_NAME = "Document Content Service";
@@ -237,7 +239,7 @@ public class DocumentContentService extends ContentService
 
         if ( strPage == null )
         {
-            AppLogService.debug( " -- Page generation {} : doc={} portletid={} site_locale={} nMode={}",
+            LOGGER.debug( " -- Page generation {} : doc={} portletid={} site_locale={} nMode={}",
                     strKey, strDocumentId, strPortletId, strSiteLocale, nMode );
             BuiltPage page = buildPage( localizedRequest, strDocumentId, strPortletId, strSiteLocale, nMode );
             strPage = page.getContent( );
@@ -251,7 +253,7 @@ public class DocumentContentService extends ContentService
         }
         else
         {
-            AppLogService.debug( "Page read from cache {}", strKey );
+            LOGGER.debug( "Page read from cache {}", strKey );
         }
 
         return strPage;

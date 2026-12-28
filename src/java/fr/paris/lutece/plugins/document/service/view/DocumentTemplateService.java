@@ -38,7 +38,8 @@ import fr.paris.lutece.plugins.document.business.DocumentType;
 import fr.paris.lutece.plugins.document.business.attributes.DocumentAttribute;
 import fr.paris.lutece.plugins.resource.loader.ResourceNotFoundException;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
-import fr.paris.lutece.portal.service.util.AppLogService;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import fr.paris.lutece.portal.service.util.AppPathService;
 import fr.paris.lutece.util.html.exception.LuteceFreemarkerException;
 
@@ -64,6 +65,7 @@ import java.util.Map;
 @ApplicationScoped
 public class DocumentTemplateService
 {
+    private static final Logger LOGGER = LogManager.getLogger( );
     /** Template used by the types without front office template */
     public static final String TEMPLATE_DEFAULT_CONTENT = "skin/plugins/document/document_content_default.html";
 
@@ -195,7 +197,7 @@ public class DocumentTemplateService
         }
         catch( ResourceNotFoundException | IOException e )
         {
-            AppLogService.error( "Unable to read the default document template {}", strTemplate, e );
+            LOGGER.error( "Unable to read the default document template {}", strTemplate, e );
 
             return StringUtils.EMPTY;
         }
@@ -227,7 +229,7 @@ public class DocumentTemplateService
             }
             catch( LuteceFreemarkerException e )
             {
-                AppLogService.error( "Error rendering the template of the document type {} for the document {}", type.getCode( ),
+                LOGGER.error( "Error rendering the template of the document type {} for the document {}", type.getCode( ),
                         ( (DocumentView) mapModel.get( MARK_DOCUMENT ) ).getId( ), e );
             }
         }
