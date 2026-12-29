@@ -778,6 +778,7 @@ public class DocumentService
 				}
 				catch( IOException e )
 				{
+					LOGGER.debug( "The image of the attribute {} cannot be resized", attribute.getCode( ), e );
 					return AdminMessageService.getMessageUrl( mRequest, MESSAGE_ATTRIBUTE_RESIZE_ERROR,
 							AdminMessage.TYPE_STOP );
 				}
