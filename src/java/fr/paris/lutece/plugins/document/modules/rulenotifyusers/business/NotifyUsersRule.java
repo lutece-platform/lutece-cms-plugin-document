@@ -172,6 +172,8 @@ public class NotifyUsersRule extends AbstractRule implements Serializable
             return;
         }
 
+        int nNotified = 0;
+        int nRecipients = 0;
         try
         {
             int nSourceSpace = getIdAttribute( PARAMETER_SPACE_SOURCE_ID );
@@ -186,6 +188,7 @@ public class NotifyUsersRule extends AbstractRule implements Serializable
                 {
                     Collection<Recipient> listRecipients = AdminMailingListService.getRecipients( nMailingListId );
 
+                    nRecipients = listRecipients.size(  );
                     for ( Recipient recipient : listRecipients )
                     {
                         // Build the mail message
@@ -208,6 +211,7 @@ public class NotifyUsersRule extends AbstractRule implements Serializable
 
                         MailService.sendMailHtml( recipient.getEmail(  ), strSenderName, strSenderEmail, strSubject,
                             t.getHtml(  ) );
+                        nNotified++;
                     }
                 }
             }
@@ -215,7 +219,8 @@ public class NotifyUsersRule extends AbstractRule implements Serializable
         catch ( Exception e )
         {
             // The message of the exception may hold the address of a recipient
-            LOGGER.error( "The users were not all notified of the event on a document: {}", RepeatedErrorLog.describe( e ) );
+            LOGGER.error( "Document rule {}: {} of {} recipients notified of the event on the document {}", getId(  ), nNotified, nRecipients,
+                ( event.getDocument(  ) != null ) ? event.getDocument(  ).getId(  ) : null, RepeatedErrorLog.withoutMessages( e ) );
         }
     }
 

@@ -131,7 +131,7 @@ public class DocumentHistoryService
 		}
 		catch( Exception e )
 		{
-			LOGGER.error( "Error in History event", e );
+			LOGGER.error( "The event {} of the document {} is not kept in its history", event.getEventType( ), event.getDocument( ) != null ? event.getDocument( ).getId( ) : null, e );
 		}
 	}
 

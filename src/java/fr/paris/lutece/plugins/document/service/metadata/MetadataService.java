@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.document.service.metadata;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.portal.service.i18n.I18nService;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -143,7 +144,7 @@ public class MetadataService
         }
         catch( JsonProcessingException e )
         {
-            LOGGER.error( "Invalid document metadata, not indexed", e );
+            LOGGER.error( "The metadata of a document are not valid JSON, they are not indexed", RepeatedErrorLog.withoutMessages( e ) );
 
             return StringUtils.EMPTY;
         }

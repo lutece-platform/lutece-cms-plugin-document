@@ -101,6 +101,7 @@ import java.util.Locale;
 public class DocSearchService
 {
     private static final Logger LOGGER = LogManager.getLogger( );
+    private static final RepeatedErrorLog REPEATED_ERRORS = new RepeatedErrorLog( LOGGER );
     // Constants corresponding to the variables defined in the lutece.properties file
     public static final String PATH_INDEX = "document.docsearch.lucene.indexPath";
     public static final String PARAM_FORCING = "forcing";
@@ -165,6 +166,7 @@ public class DocSearchService
         IndexWriter writer = null;
         boolean bCreateIndex = bCreate;
 
+        int nFailed = 0;
         try
         {
             sbLogs.append( "\r\nIndexing all contents ...\r\n" );
@@ -229,7 +231,8 @@ public class DocSearchService
                         sbLogs.append( e.getClass(  ) );
                         sbLogs.append( "\r\n with message: " );
                         sbLogs.append( e.getMessage(  ) );
-                        LOGGER.error( "The document {} cannot be indexed", luceneDocumentId, e );
+                        nFailed++;
+                        REPEATED_ERRORS.error( "index", "The document " + luceneDocumentId + " cannot be indexed", e );
                     }
 
                     removeIndexerAction( action.getIdAction(  ) );
@@ -271,7 +274,8 @@ public class DocSearchService
                         sbLogs.append( e.getClass(  ) );
                         sbLogs.append( "\r\n with message: " );
                         sbLogs.append( e.getMessage(  ) );
-                        LOGGER.error( "The document {} cannot be indexed", luceneDocumentId, e );
+                        nFailed++;
+                        REPEATED_ERRORS.error( "index", "The document " + luceneDocumentId + " cannot be indexed", e );
                     }
 
                     removeIndexerAction( action.getIdAction(  ) );
@@ -326,9 +330,16 @@ public class DocSearchService
                         sbLogs.append( e.getClass(  ) );
                         sbLogs.append( "\r\n with message: " );
                         sbLogs.append( e.getMessage(  ) );
-                        LOGGER.error( "The document {} cannot be indexed", luceneDocumentId, e );
+                        nFailed++;
+                        REPEATED_ERRORS.error( "index", "The document " + luceneDocumentId + " cannot be indexed", e );
                     }
                 }
+            }
+
+            if ( nFailed > 0 )
+            {
+                sbLogs.append( nFailed ).append( " document(s) could not be indexed: they are indexed again at their next modification or at the next full indexing\r\n" );
+                LOGGER.warn( "{} document(s) could not be indexed: they are indexed again at their next modification or at the next full indexing", nFailed );
             }
 
             Date end = new Date(  );
@@ -414,9 +425,13 @@ public class DocSearchService
                 listResults.add( si );
             }
         }
+        catch ( org.apache.lucene.queryparser.classic.ParseException e )
+        {
+            LOGGER.debug( "The text searched in the documents is not a valid query" );
+        }
         catch ( Exception e )
         {
-            LOGGER.error( "The index of the documents cannot be searched: {}", RepeatedErrorLog.describe( e ) );
+            REPEATED_ERRORS.errorWithoutMessages( "search", "The index of the documents cannot be searched, the list is empty", e );
         }
 
         return listResults;
@@ -554,9 +569,13 @@ public class DocSearchService
                 listResults.add( new DocSearchItem( document ) );
             }
         }
+        catch ( org.apache.lucene.queryparser.classic.ParseException e )
+        {
+            LOGGER.debug( "The text searched in the documents is not a valid query" );
+        }
         catch ( Exception e )
         {
-            LOGGER.error( "The index of the documents cannot be searched: {}", RepeatedErrorLog.describe( e ) );
+            REPEATED_ERRORS.errorWithoutMessages( "search", "The index of the documents cannot be searched, the list is empty", e );
         }
 
         return listResults;

@@ -153,11 +153,12 @@ public class SpaceResourceIdService extends ResourceIdService
                 return space.getName(  );
             }
 
-            LOGGER.error( "SpaceResourceIdService - The space is not found." );
+            LOGGER.warn( "The space {} of a permission does not exist any more", nSpaceId );
         }
         else
         {
-            LOGGER.error( "SpaceResourceIdService - The id is blank or is not numeric." );
+            // the wildcard of a permission on all the spaces
+            LOGGER.debug( "The id of the space is not a number" );
         }
 
         return StringUtils.EMPTY;

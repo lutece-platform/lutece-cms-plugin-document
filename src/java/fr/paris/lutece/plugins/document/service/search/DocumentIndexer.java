@@ -33,6 +33,7 @@
  */
 package fr.paris.lutece.plugins.document.service.search;
 
+import fr.paris.lutece.portal.service.util.RepeatedErrorLog;
 import fr.paris.lutece.plugins.document.service.metadata.MetadataService;
 import fr.paris.lutece.plugins.document.business.Document;
 import fr.paris.lutece.plugins.document.business.DocumentHome;
@@ -286,7 +287,7 @@ public class DocumentIndexer implements SearchIndexer
 		}
 		catch( IOException e )
 		{
-			LOGGER.error( "Error indexing document content", e );
+			LOGGER.error( "The content of the document {} cannot be read, the document is indexed without it", document.getId( ), e );
 			strContentToIndex = ""; // fallback if parse failed
 		}
 
@@ -310,7 +311,7 @@ public class DocumentIndexer implements SearchIndexer
 			}
 			catch( ParserException | IOException e )
 			{
-				LOGGER.error( "Error parsing HTML content from text attributes", e );
+				LOGGER.error( "The HTML of the document {} cannot be parsed, it is indexed with its tags", document.getId( ), RepeatedErrorLog.withoutMessages( e ) );
 			}
 		}
 

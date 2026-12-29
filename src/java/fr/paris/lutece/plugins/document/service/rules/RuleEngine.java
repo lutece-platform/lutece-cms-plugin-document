@@ -97,9 +97,8 @@ public class RuleEngine
             }
             catch ( DocumentException | RuntimeException e )
             {
-                LOGGER.error( "Document rule {} ({}) failed on the event {} of the document {} : {}", rule.getId(  ),
-                    rule.getRuleTypeId(  ), event.getEventType(  ), ( event.getDocument(  ) != null ) ? event.getDocument(  ).getId(  ) : null,
-                    e.getMessage(  ), e );
+                LOGGER.error( "Document rule {} ({}) failed on the event {} of the document {}", rule.getId(  ),
+                    rule.getRuleTypeId(  ), event.getEventType(  ), ( event.getDocument(  ) != null ) ? event.getDocument(  ).getId(  ) : null, e );
             }
         }
     }
