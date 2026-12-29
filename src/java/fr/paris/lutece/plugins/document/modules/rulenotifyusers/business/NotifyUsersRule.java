@@ -60,8 +60,10 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import jakarta.enterprise.context.Dependent;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.apache.commons.text.StringEscapeUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -137,15 +139,9 @@ public class NotifyUsersRule extends AbstractRule implements Serializable
 	private DocumentSpacesService _documentSpacesService;
 
     @Inject
-    @ConfigProperty( name = PROPERTY_PROD_BASE_URL )
-    private Optional<String> _strProdBaseUrl;
-
-    @Inject
     @ConfigProperty( name = PROPERTY_MESSAGE_TEMPLATES_ENTRIES )
     private Optional<String> _strMessageTemplatesEntries;
   	
-    private static final String PROPERTY_PROD_BASE_URL = "lutece.prod.url";
-
     
     /**
      * Gets the Rule name key
@@ -156,6 +152,16 @@ public class NotifyUsersRule extends AbstractRule implements Serializable
     public String getNameKey(  )
     {
         return PROPERTY_RULE_NAME;
+    }
+
+    /**
+     * Gives the url of the back office, where the preview of the document is, even when the front office has another url
+     *
+     * @return the url, without the final slash: the templates of the messages write it
+     */
+    static String getBackOfficeUrl( )
+    {
+        return Strings.CS.removeEnd( AppPathService.getAdminProdUrl( (HttpServletRequest) null ), "/" );
     }
 
     /**
@@ -196,7 +202,7 @@ public class NotifyUsersRule extends AbstractRule implements Serializable
                         model.put( MARK_USER, event.getUser(  ) );
                         model.put( MARK_DOCUMENT, event.getDocument(  ) );
                         model.put( MARK_URL_PREVIEW, url.getUrl(  ) );
-                        model.put( MARK_BASE_URL, _strProdBaseUrl.orElse( StringUtils.EMPTY ) );
+                        model.put( MARK_BASE_URL, getBackOfficeUrl( ) );
 
                         String strMessageTemplate = getMessageTemplate( getAttribute( PARAMETER_MESSAGE_TEMPLATE_KEY ) );
                         String strSubject = getMessageSubject( getAttribute( PARAMETER_MESSAGE_TEMPLATE_KEY ),
