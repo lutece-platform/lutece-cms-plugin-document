@@ -1904,10 +1904,12 @@ public class DocumentJspBean extends PluginAdminPageJspBean
     }
 
     /**
-     * Gets the document creation page
+     * Archive the documents found by the search, once confirmed. The permissions are read again for the current user, on the documents as they are
+     * now in the database: a document that the user may not archive, or that was removed, assigned to a portlet or moved to another space since the
+     * search, is left as it is.
      * @param request The HTTP request
-     * @return The document creation page
-     * @throws DocumentException
+     * @return The documents management page
+     * @throws DocumentException raise when error occurs in event or rule
      */
     public String doMassArchivalDocument( HttpServletRequest request )
         throws DocumentException
@@ -1920,14 +1922,20 @@ public class DocumentJspBean extends PluginAdminPageJspBean
         List<Document> documents = (List<Document>) request.getSession(  ).getAttribute( "to_archive" );
         request.getSession(  ).removeAttribute( "to_archive" );
 
-        if ( documents == null )
+        if ( ( documents == null ) || !isMassArchivalAuthorized(  ) )
         {
             return getManageDocuments( request );
         }
 
         for ( Document doc : documents )
         {
-            _documentService.archiveDocument( doc, getUser(  ), DocumentState.STATE_ARCHIVED );
+            Document document = DocumentHome.findByPrimaryKeyWithoutBinaries( doc.getId(  ) );
+
+            if ( isAuthorized( DocumentAction.ACTION_ARCHIVE, document ) && ( document.getSpaceId(  ) == doc.getSpaceId(  ) ) &&
+                    !_publishingService.isAssigned( document.getId(  ) ) )
+            {
+                _documentService.archiveDocument( document, getUser(  ), DocumentState.STATE_ARCHIVED );
+            }
         }
 
         return getManageDocuments( request );
